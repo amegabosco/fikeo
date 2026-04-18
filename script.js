@@ -1,189 +1,146 @@
-// Hand-Drawn Location Map - Interactive Features
+const svg = document.getElementById('map');
+const rc = rough.svg(svg);
 
-document.addEventListener('DOMContentLoaded', function() {
-    // Get all waypoint elements
-    const waypoints = document.querySelectorAll('.waypoint');
-    const infoPanel = document.getElementById('infoPanel');
-    const waypointName = document.getElementById('waypointName');
-    const waypointInfo = document.getElementById('waypointInfo');
+const ink = '#2b1d10';
+const roadInk = '#3a2818';
+const pinFill = '#c0392b';
 
-    // Add click event listeners to each waypoint
-    waypoints.forEach(waypoint => {
-        waypoint.addEventListener('click', function() {
-            // Remove active class from all waypoints
-            waypoints.forEach(w => w.classList.remove('active'));
+const sketch = {
+    roughness: 2.2,
+    bowing: 2,
+    stroke: ink,
+    strokeWidth: 1.6,
+    seed: 42
+};
 
-            // Add active class to clicked waypoint
-            this.classList.add('active');
+// Main street — one wandering curve across the map
+const streetPath = 'M 40 280 C 160 240, 260 320, 380 270 S 600 230, 760 280';
+const street = rc.path(streetPath, {
+    ...sketch,
+    stroke: roadInk,
+    strokeWidth: 18,
+    roughness: 1.4
+});
+svg.appendChild(street);
 
-            // Get waypoint data
-            const name = this.getAttribute('data-name');
-            const info = this.getAttribute('data-info');
+// Inner stroke to give the street a paved look
+const streetInner = rc.path(streetPath, {
+    ...sketch,
+    stroke: '#e8d9b8',
+    strokeWidth: 12,
+    roughness: 1.6,
+    seed: 7
+});
+svg.appendChild(streetInner);
 
-            // Update info panel
-            updateInfoPanel(name, info);
-
-            // Add animation to info panel
-            infoPanel.classList.add('active');
-            setTimeout(() => {
-                infoPanel.classList.remove('active');
-            }, 300);
-        });
-
-        // Add hover effect
-        waypoint.addEventListener('mouseenter', function() {
-            const marker = this.querySelector('.waypoint-marker');
-            if (marker && !marker.classList.contains('current')) {
-                marker.style.transform = 'scale(1.2)';
-            }
-        });
-
-        waypoint.addEventListener('mouseleave', function() {
-            const marker = this.querySelector('.waypoint-marker');
-            if (marker && !marker.classList.contains('current')) {
-                marker.style.transform = 'scale(1)';
-            }
-        });
-    });
-
-    // Function to update info panel
-    function updateInfoPanel(name, info) {
-        waypointName.textContent = name;
-        waypointInfo.textContent = info;
-    }
-
-    // Add keyboard navigation
-    document.addEventListener('keydown', function(e) {
-        const activeWaypoint = document.querySelector('.waypoint.active');
-        const waypointArray = Array.from(waypoints);
-
-        if (!activeWaypoint && (e.key === 'ArrowRight' || e.key === 'ArrowLeft')) {
-            // If no waypoint is active, activate the first one
-            waypoints[0].click();
-            return;
-        }
-
-        if (activeWaypoint) {
-            const currentIndex = waypointArray.indexOf(activeWaypoint);
-            let nextIndex;
-
-            if (e.key === 'ArrowRight') {
-                // Move to next waypoint
-                nextIndex = (currentIndex + 1) % waypointArray.length;
-                waypointArray[nextIndex].click();
-            } else if (e.key === 'ArrowLeft') {
-                // Move to previous waypoint
-                nextIndex = (currentIndex - 1 + waypointArray.length) % waypointArray.length;
-                waypointArray[nextIndex].click();
-            }
-        }
-    });
-
-    // Add smooth zoom effect on double-click
-    const mapContainer = document.querySelector('.map-container');
-    let isZoomed = false;
-
-    mapContainer.addEventListener('dblclick', function() {
-        if (!isZoomed) {
-            this.style.transform = 'scale(1.3)';
-            this.style.cursor = 'zoom-out';
-            isZoomed = true;
-        } else {
-            this.style.transform = 'scale(1)';
-            this.style.cursor = 'default';
-            isZoomed = false;
-        }
-    });
-
-    // Add transition for zoom
-    mapContainer.style.transition = 'transform 0.3s ease';
-
-    // Initialize with current location info
-    const currentLocation = document.querySelector('.current-location');
-    if (currentLocation) {
-        setTimeout(() => {
-            currentLocation.click();
-        }, 500);
-    }
-
-    // Add drawing animation effect
-    animateStreets();
-
-    // Console welcome message
-    console.log('%c🗺️ Hand-Drawn Location Map', 'font-size: 20px; color: #3498db; font-weight: bold;');
-    console.log('%cClick on waypoints to explore!', 'font-size: 14px; color: #2c3e50;');
-    console.log('%cKeyboard: Arrow keys to navigate | Double-click to zoom', 'font-size: 12px; color: #7f8c8d;');
+// Dashed center line, drawn as short rough segments
+const centerSegments = [
+    'M 70 273 L 110 263',
+    'M 160 258 L 200 261',
+    'M 250 281 L 290 285',
+    'M 340 280 L 380 270',
+    'M 430 257 L 470 252',
+    'M 520 246 L 560 246',
+    'M 610 252 L 650 260',
+    'M 700 270 L 740 278'
+];
+centerSegments.forEach((d, i) => {
+    svg.appendChild(rc.path(d, {
+        stroke: '#a87b3f',
+        strokeWidth: 1.4,
+        roughness: 1.5,
+        seed: 100 + i
+    }));
 });
 
-// Function to animate street drawing
-function animateStreets() {
-    const streets = document.querySelectorAll('.street, .side-street');
-    streets.forEach((street, index) => {
-        const length = street.getTotalLength();
-        street.style.strokeDasharray = length;
-        street.style.strokeDashoffset = length;
-        street.style.animation = `drawStreet 2s ease-in-out ${index * 0.3}s forwards`;
+// Street name, slightly tilted
+const streetLabel = document.createElementNS('http://www.w3.org/2000/svg', 'text');
+streetLabel.setAttribute('x', 360);
+streetLabel.setAttribute('y', 320);
+streetLabel.setAttribute('class', 'street-label');
+streetLabel.setAttribute('transform', 'rotate(-3 360 320)');
+streetLabel.textContent = 'Main Street';
+svg.appendChild(streetLabel);
+
+// Waypoints — coordinates picked to sit just above/below the street
+const waypoints = [
+    { x: 130, y: 180, label: "Anna's Café",   seed: 11 },
+    { x: 320, y: 380, label: 'The Old Library', seed: 22 },
+    { x: 510, y: 160, label: 'Park',          seed: 33 },
+    { x: 700, y: 380, label: "Joe's Diner",   seed: 44 }
+];
+
+function drawPin(x, y, seed) {
+    const g = document.createElementNS('http://www.w3.org/2000/svg', 'g');
+    g.setAttribute('class', 'pin');
+
+    // Teardrop pin: curved top, pointed bottom
+    const pinPath = `
+        M ${x} ${y}
+        C ${x - 16} ${y - 8}, ${x - 16} ${y - 38}, ${x} ${y - 38}
+        C ${x + 16} ${y - 38}, ${x + 16} ${y - 8}, ${x} ${y}
+        Z`;
+    const pin = rc.path(pinPath, {
+        fill: pinFill,
+        fillStyle: 'hachure',
+        hachureGap: 3,
+        hachureAngle: 60,
+        stroke: '#7a1f15',
+        strokeWidth: 1.8,
+        roughness: 1.8,
+        seed
     });
-}
+    g.appendChild(pin);
 
-// Add CSS animation keyframe dynamically
-const style = document.createElement('style');
-style.textContent = `
-    @keyframes drawStreet {
-        to {
-            stroke-dashoffset: 0;
-        }
-    }
-`;
-document.head.appendChild(style);
-
-// Add touch support for mobile devices
-if ('ontouchstart' in window) {
-    const waypoints = document.querySelectorAll('.waypoint');
-    waypoints.forEach(waypoint => {
-        waypoint.addEventListener('touchstart', function(e) {
-            e.preventDefault();
-            this.click();
-        });
+    // Inner circle of the pin
+    const inner = rc.circle(x, y - 22, 10, {
+        fill: '#f5ecd7',
+        fillStyle: 'solid',
+        stroke: '#7a1f15',
+        strokeWidth: 1.4,
+        roughness: 1.5,
+        seed: seed + 1
     });
+    g.appendChild(inner);
+
+    return g;
 }
 
-// Utility function to add new waypoints dynamically (for future use)
-function addWaypoint(x, y, name, info, icon = null) {
-    const svg = document.getElementById('map');
-    const waypointsGroup = document.getElementById('waypoints');
+waypoints.forEach(wp => {
+    svg.appendChild(drawPin(wp.x, wp.y, wp.seed));
 
-    const waypointGroup = document.createElementNS('http://www.w3.org/2000/svg', 'g');
-    waypointGroup.classList.add('waypoint');
-    waypointGroup.setAttribute('data-name', name);
-    waypointGroup.setAttribute('data-info', info);
+    const label = document.createElementNS('http://www.w3.org/2000/svg', 'text');
+    label.setAttribute('x', wp.x);
+    label.setAttribute('y', wp.y - 50);
+    label.setAttribute('text-anchor', 'middle');
+    label.setAttribute('class', 'waypoint-label');
+    label.textContent = wp.label;
+    svg.appendChild(label);
+});
 
-    const circle = document.createElementNS('http://www.w3.org/2000/svg', 'circle');
-    circle.setAttribute('cx', x);
-    circle.setAttribute('cy', y);
-    circle.setAttribute('r', '15');
-    circle.classList.add('waypoint-marker');
+// "You are here" arrow scribbled in the corner
+const arrow = rc.path(
+    'M 60 80 Q 110 60, 150 110 L 145 100 M 150 110 L 138 112',
+    { stroke: ink, strokeWidth: 1.6, roughness: 2.5, seed: 55 }
+);
+svg.appendChild(arrow);
 
-    const text = document.createElementNS('http://www.w3.org/2000/svg', 'text');
-    text.setAttribute('x', x);
-    text.setAttribute('y', y - 25);
-    text.classList.add('waypoint-label');
-    text.textContent = name;
+const youAreHere = document.createElementNS('http://www.w3.org/2000/svg', 'text');
+youAreHere.setAttribute('x', 30);
+youAreHere.setAttribute('y', 70);
+youAreHere.setAttribute('class', 'waypoint-label');
+youAreHere.setAttribute('transform', 'rotate(-6 30 70)');
+youAreHere.textContent = 'you are here';
+svg.appendChild(youAreHere);
 
-    waypointGroup.appendChild(circle);
-    waypointGroup.appendChild(text);
-    waypointsGroup.appendChild(waypointGroup);
-
-    // Re-initialize event listeners
-    initializeWaypoint(waypointGroup);
-}
-
-// Initialize single waypoint (helper function)
-function initializeWaypoint(waypoint) {
-    waypoint.addEventListener('click', function() {
-        const name = this.getAttribute('data-name');
-        const info = this.getAttribute('data-info');
-        document.getElementById('waypointName').textContent = name;
-        document.getElementById('waypointInfo').textContent = info;
-    });
-}
+// Tiny compass in the bottom-right
+const cx = 740, cy = 440;
+svg.appendChild(rc.circle(cx, cy, 36, { stroke: ink, strokeWidth: 1.4, roughness: 1.8, seed: 77 }));
+svg.appendChild(rc.path(`M ${cx} ${cy - 18} L ${cx} ${cy + 18}`, { stroke: ink, strokeWidth: 1.2, roughness: 1.5, seed: 78 }));
+const n = document.createElementNS('http://www.w3.org/2000/svg', 'text');
+n.setAttribute('x', cx);
+n.setAttribute('y', cy - 22);
+n.setAttribute('text-anchor', 'middle');
+n.setAttribute('class', 'waypoint-label');
+n.textContent = 'N';
+svg.appendChild(n);

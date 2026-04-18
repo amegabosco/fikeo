@@ -3,110 +3,21 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Hand-Drawn Location Map</title>
+    <title>Hand-Drawn Map</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Caveat:wght@400;700&family=Kalam:wght@400;700&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="style.css">
 </head>
 <body>
-    <div class="container">
-        <h1 class="title">Location Map</h1>
-
-        <div class="map-container">
-            <svg id="map" viewBox="0 0 800 600" xmlns="http://www.w3.org/2000/svg">
-                <!-- Main Street -->
-                <g id="main-street">
-                    <path
-                        d="M 100 300 Q 200 295 300 300 T 500 300 T 700 300"
-                        class="street"
-                        stroke="#2c3e50"
-                        stroke-width="8"
-                        fill="none"
-                        stroke-linecap="round"
-                    />
-                    <text x="380" y="340" class="street-label">Main Street</text>
-                </g>
-
-                <!-- Side Streets -->
-                <g id="side-streets">
-                    <path d="M 250 150 Q 248 200 250 250 T 250 300" class="side-street" />
-                    <path d="M 450 300 Q 452 350 450 400 T 450 450" class="side-street" />
-                    <path d="M 600 200 Q 598 240 600 280 T 600 300" class="side-street" />
-                </g>
-
-                <!-- Waypoints -->
-                <g id="waypoints">
-                    <!-- Waypoint 1: Coffee Shop -->
-                    <g class="waypoint" data-name="Coffee Shop" data-info="Your favorite morning spot">
-                        <circle cx="250" cy="250" r="15" class="waypoint-marker" />
-                        <text x="250" y="225" class="waypoint-label">Coffee Shop</text>
-                        <path d="M 242 245 Q 245 248 248 245 M 250 250 L 250 255" class="waypoint-icon" />
-                    </g>
-
-                    <!-- Waypoint 2: Park -->
-                    <g class="waypoint" data-name="City Park" data-info="Beautiful green space">
-                        <circle cx="400" cy="280" r="15" class="waypoint-marker" />
-                        <text x="400" y="255" class="waypoint-label">Park</text>
-                        <path d="M 395 278 L 400 273 L 405 278" class="waypoint-icon" />
-                    </g>
-
-                    <!-- Waypoint 3: Library -->
-                    <g class="waypoint" data-name="Public Library" data-info="Open 9am - 8pm">
-                        <circle cx="600" cy="260" r="15" class="waypoint-marker" />
-                        <text x="600" y="235" class="waypoint-label">Library</text>
-                        <path d="M 595 263 L 605 263 M 595 267 L 605 267" class="waypoint-icon" />
-                    </g>
-
-                    <!-- Waypoint 4: Restaurant -->
-                    <g class="waypoint" data-name="The Bistro" data-info="Fine dining experience">
-                        <circle cx="450" cy="380" r="15" class="waypoint-marker" />
-                        <text x="450" y="355" class="waypoint-label">Restaurant</text>
-                        <path d="M 445 378 L 455 378 M 445 382 L 455 382" class="waypoint-icon" />
-                    </g>
-
-                    <!-- Waypoint 5: You Are Here -->
-                    <g class="waypoint current-location" data-name="You Are Here" data-info="Your current location">
-                        <circle cx="350" cy="300" r="18" class="waypoint-marker current" />
-                        <text x="350" y="325" class="waypoint-label current-label">You Are Here</text>
-                        <circle cx="350" cy="300" r="5" class="waypoint-icon current-dot" />
-                    </g>
-                </g>
-
-                <!-- Decorative elements -->
-                <g id="decorations">
-                    <!-- Trees -->
-                    <g class="tree">
-                        <circle cx="150" cy="200" r="12" class="tree-top" />
-                        <rect x="147" y="210" width="6" height="15" class="tree-trunk" />
-                    </g>
-                    <g class="tree">
-                        <circle cx="550" cy="180" r="12" class="tree-top" />
-                        <rect x="547" y="190" width="6" height="15" class="tree-trunk" />
-                    </g>
-                    <g class="tree">
-                        <circle cx="680" cy="380" r="12" class="tree-top" />
-                        <rect x="677" y="390" width="6" height="15" class="tree-trunk" />
-                    </g>
-                </g>
-            </svg>
+    <div class="paper">
+        <h1>Around the Neighborhood</h1>
+        <div class="map-wrap">
+            <svg id="map" viewBox="0 0 800 500" xmlns="http://www.w3.org/2000/svg"></svg>
         </div>
-
-        <div class="info-panel" id="infoPanel">
-            <h3 id="waypointName">Select a waypoint</h3>
-            <p id="waypointInfo">Click on any marker to see details</p>
-        </div>
-
-        <div class="legend">
-            <h3>Legend</h3>
-            <div class="legend-item">
-                <div class="legend-marker current"></div>
-                <span>Current Location</span>
-            </div>
-            <div class="legend-item">
-                <div class="legend-marker waypoint"></div>
-                <span>Points of Interest</span>
-            </div>
-        </div>
+        <p class="caption">~ a little guide ~</p>
     </div>
-
+    <script src="https://cdn.jsdelivr.net/npm/roughjs@4.6.6/bundled/rough.min.js"></script>
     <script src="script.js"></script>
 </body>
 </html>
