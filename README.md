@@ -1,160 +1,59 @@
-# Hand-Drawn Location Map
+# Napkin Map
 
-A beautiful, interactive location map with a hand-drawn aesthetic featuring the main street and multiple waypoints.
+A mobile-first web app that generates a hand-drawn, napkin-style map of your surroundings.
 
 ## Features
 
-- **Hand-Drawn Style**: Sketch-like appearance with wavy lines and organic shapes
-- **Interactive Waypoints**: Click on any location marker to see details
-- **Keyboard Navigation**: Use arrow keys to navigate between waypoints
-- **Zoom Functionality**: Double-click the map to zoom in/out
-- **Responsive Design**: Works seamlessly on desktop, tablet, and mobile devices
-- **Smooth Animations**: Engaging visual effects and transitions
-- **Current Location Indicator**: Special marker showing "You Are Here"
+- 📍 Automatic geolocation on page load
+- 🗺️ Hand-drawn, sketch-style street map
+- 📱 Mobile-first responsive design
+- 🎨 Napkin aesthetic (beige background, wobbly lines)
+- ↗️ Directional arrows for one-way streets
+- 🖱️ Pan/drag to explore the area
+- 🔄 Refresh and recenter controls
 
-## What's Included
+## How It Works
 
-The map features:
-- **Main Street**: The primary road running through the location
-- **Side Streets**: Connecting roads for context
-- **5 Waypoints**:
-  1. Coffee Shop - Your favorite morning spot
-  2. City Park - Beautiful green space
-  3. Public Library - Open 9am - 8pm
-  4. The Bistro - Fine dining experience
-  5. You Are Here - Current location marker
-- **Decorative Elements**: Trees and natural features
+1. Open `index.html` in your browser
+2. Grant location permission
+3. The app fetches nearby streets from OpenStreetMap
+4. Generates a simplified, hand-drawn style map
+5. Shows "You are here" marker
 
-## Getting Started
+## Technology
 
-### Quick Start
+- Vanilla JavaScript (no dependencies)
+- HTML5 Canvas for rendering
+- OpenStreetMap Overpass API for street data
+- Mobile-first CSS
 
-Simply open `index.html` in your web browser:
+## Usage
 
+Simply open `index.html` in a web browser. The app works best on mobile devices but also works on desktop.
+
+### Controls
+
+- **Recenter**: Returns the map to your current location
+- **Refresh**: Fetches the latest street data
+- **Pan/Drag**: Touch or click and drag to move around the map
+
+## Development
+
+To test locally:
 ```bash
-# On macOS
-open index.html
+# Simple HTTP server (Python 3)
+python3 -m http.server 8000
 
-# On Linux
-xdg-open index.html
-
-# On Windows
-start index.html
+# Or use any other local server
+# Then visit http://localhost:8000
 ```
 
-Or use a local development server:
-
-```bash
-# Using Python 3
-python -m http.server 8000
-
-# Using Python 2
-python -m SimpleHTTPServer 8000
-
-# Using Node.js (if you have http-server installed)
-npx http-server
-```
-
-Then navigate to `http://localhost:8000` in your browser.
-
-## How to Use
-
-### Interacting with Waypoints
-
-- **Click** on any waypoint marker to view its details in the info panel
-- **Hover** over waypoints to see a preview animation
-- Use **Arrow Keys** (← →) to navigate between waypoints
-- **Double-click** the map to zoom in/out
-
-### Understanding the Legend
-
-- **Blue marker**: Your current location
-- **Red markers**: Points of interest
-
-## File Structure
-
-```
-fikeo/
-├── index.html      # Main HTML structure
-├── style.css       # Hand-drawn styling and animations
-├── script.js       # Interactive functionality
-└── README.md       # This file
-```
-
-## Customization
-
-### Adding New Waypoints
-
-To add a new waypoint, edit `index.html` and add a new `<g>` element in the waypoints group:
-
-```html
-<g class="waypoint" data-name="Your Place" data-info="Description here">
-    <circle cx="300" cy="200" r="15" class="waypoint-marker" />
-    <text x="300" y="175" class="waypoint-label">Your Place</text>
-</g>
-```
-
-Or use the JavaScript helper function:
-
-```javascript
-addWaypoint(300, 200, "Your Place", "Description here");
-```
-
-### Modifying the Street Layout
-
-Edit the `<path>` elements in the `main-street` and `side-streets` groups in `index.html`. Use SVG path commands:
-- `M` = Move to
-- `L` = Line to
-- `Q` = Quadratic curve
-- `T` = Smooth quadratic curve
-
-### Changing Colors
-
-Modify the CSS variables in `style.css`:
-- Waypoint colors: `.waypoint-marker` fill and stroke
-- Street colors: `.street` and `.side-street` stroke
-- Background: `body` background gradient
 
 ## Browser Support
 
-Works in all modern browsers:
-- Chrome/Edge 90+
-- Firefox 88+
-- Safari 14+
-- Opera 76+
+Requires:
+- Geolocation API support
+- HTML5 Canvas support
+- Modern JavaScript (ES6+)
 
-## Technical Details
-
-- **Pure Vanilla JavaScript**: No dependencies required
-- **SVG Graphics**: Scalable and crisp at any resolution
-- **CSS3 Animations**: Smooth, hardware-accelerated effects
-- **Responsive**: Uses viewport units and media queries
-- **Accessible**: Keyboard navigation support
-
-## Future Enhancements
-
-Potential features to add:
-- [ ] Multiple map views
-- [ ] Search functionality for waypoints
-- [ ] Distance calculations between points
-- [ ] Custom waypoint icons
-- [ ] Export map as image
-- [ ] Print-friendly view
-- [ ] Dark mode theme
-- [ ] Directions/routes between waypoints
-
-## License
-
-This project is open source and available for personal and commercial use.
-
-## Contributing
-
-Feel free to fork this project and add your own enhancements!
-
-## Credits
-
-Created with love for beautiful, interactive maps.
-
----
-
-**Enjoy exploring your hand-drawn location map!** 🗺️
+Works on all modern browsers (Chrome, Firefox, Safari, Edge).

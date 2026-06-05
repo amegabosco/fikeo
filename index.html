@@ -2,22 +2,32 @@
 <html lang="en">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Hand-Drawn Map</title>
-    <link rel="preconnect" href="https://fonts.googleapis.com">
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Caveat:wght@400;700&family=Kalam:wght@400;700&display=swap" rel="stylesheet">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="mobile-web-app-capable" content="yes">
+    <title>Napkin Map</title>
     <link rel="stylesheet" href="style.css">
 </head>
 <body>
-    <div class="paper">
-        <h1>Around the Neighborhood</h1>
-        <div class="map-wrap">
-            <svg id="map" viewBox="0 0 800 500" xmlns="http://www.w3.org/2000/svg"></svg>
+    <div id="app">
+        <div id="loading" class="loading">
+            <div class="spinner"></div>
+            <p>Finding your location...</p>
         </div>
-        <p class="caption">~ a little guide ~</p>
+
+        <div id="error" class="error hidden">
+            <p id="error-message"></p>
+            <button onclick="location.reload()">Try Again</button>
+        </div>
+
+        <canvas id="mapCanvas"></canvas>
+
+        <div id="controls" class="controls hidden">
+            <button id="recenterBtn" class="control-btn">📍 Recenter</button>
+            <button id="refreshBtn" class="control-btn">🔄 Refresh</button>
+        </div>
     </div>
-    <script src="https://cdn.jsdelivr.net/npm/roughjs@4.6.6/bundled/rough.min.js"></script>
-    <script src="script.js"></script>
+
+    <script src="app.js"></script>
 </body>
 </html>
