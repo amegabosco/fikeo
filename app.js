@@ -23,22 +23,10 @@ async function show(place) {
     setButtons();
     draw();
     status('Je regarde les rues autour…');
-    const around = `(around:1200,${place.lat},${place.lon})`;
-    const query = `[out:json][timeout:25];
-        way["highway"]["highway"!~"motorway|motorway_link|trunk|trunk_link|construction|proposed"]["foot"!="no"]["access"!~"private|no"]${around};
-        out body geom;
-        (node["railway"~"^(station|halt|tram_stop|subway_entrance)$"]${around};
-         node["highway"="bus_stop"]${around};);
-        out body;`;
     try {
-        const response = await fetch('https://overpass-api.de/api/interpreter', {
-            method: 'POST',
-            body: new URLSearchParams({ data: query })
-        });
-        if (!response.ok) throw new Error('HTTP ' + response.status);
-        const json = await response.json();
+        const elements = await Provider.load(place);
         if (mine !== request) return; // a newer place was asked for
-        data = Plan.prepare(json.elements, place);
+        data = Plan.prepare(elements, place);
         status(data.starts.length ? '' : 'Pas assez de rues connues ici pour dessiner un trajet.');
     } catch (error) {
         if (mine !== request) return;
@@ -179,8 +167,10 @@ function draw() {
         y: h / 2 - (p.y - (minY + maxY) / 2) * scale + 5
     });
 
+    const arrival = at(sketch.points[sketch.points.length - 1]);
     for (const b of sketch.branches) {
         const a = at(b);
+        if (Math.hypot(a.x - arrival.x, a.y - arrival.y) < 70) continue; // would sit on the cross
         const end = { x: a.x + Math.cos(b.angle) * 55, y: a.y - Math.sin(b.angle) * 55 };
         stroke(ctx, a, end, 1.2, '#8a8f9c');
         occupy(a, end, 5);
@@ -188,6 +178,9 @@ function draw() {
     }
 
     const drawn = [];
+    // A street cut in several legs is named once, on its longest one.
+    const longest = {};
+    for (const leg of sketch.legs) if (!longest[leg.name] || leg.len > longest[leg.name].len) longest[leg.name] = leg;
     sketch.legs.forEach(leg => {
         const a = at(leg.from), b = at(leg.to);
         const angle = Math.atan2(b.y - a.y, b.x - a.x);
@@ -196,8 +189,8 @@ function draw() {
         occupy(a, b, 8);
         drawn.push({ a, b });
         const mid = { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 };
-        if (length > 35) arrow(ctx, { x: mid.x + Math.cos(angle) * 7, y: mid.y + Math.sin(angle) * 7 }, angle, 14, INK);
-        if (leg.name && length > 50) {
+        if (length > 60) arrow(ctx, { x: mid.x + Math.cos(angle) * 7, y: mid.y + Math.sin(angle) * 7 }, angle, 14, INK);
+        if (leg.name && longest[leg.name] === leg && length > 50) {
             let turn = angle;
             if (turn > Math.PI / 2 + 0.01) turn -= Math.PI;
             if (turn < -Math.PI / 2 + 0.01) turn += Math.PI;
@@ -215,7 +208,12 @@ function draw() {
     ctx.lineWidth = 2.5;
     ctx.stroke();
     label(ctx, start.icon, s.x, s.y + 1, 22, INK);
-    label(ctx, start.label, s.x, s.y + 32, 22, INK);
+    // Put the landmark's name below it, or above if a street name is already there.
+    ctx.font = '22px Caveat, "Comic Sans MS", cursive';
+    const half = ctx.measureText(start.label).width / 2;
+    const cx = Math.min(Math.max(s.x, half + 6), w - half - 6);
+    const below = taken.every(c => Math.abs(c.y - (s.y + 32)) > c.r + 9 || Math.abs(c.x - cx) > half + c.r);
+    label(ctx, start.label, s.x, s.y + (below ? 32 : -30), 22, INK);
 
     // Arrival: a red cross and an arrow pointing at it.
     const e = at(sketch.points[sketch.points.length - 1]);
@@ -237,7 +235,7 @@ function draw() {
     label(ctx, 'N', n.x + Math.cos(na) * 30, n.y - Math.sin(na) * 30, 20, INK);
     const minutes = Math.max(1, Math.round(sketch.metres / 75));
     label(ctx, `≈ ${sketch.metres} m · ${minutes} min à pied`, w / 2, h - 34, 22, INK);
-    label(ctx, '© les contributeurs d’OpenStreetMap', w / 2, h - 11, 14, '#6b7080');
+    label(ctx, 'OpenFreeMap © OpenMapTiles · données OpenStreetMap', w / 2, h - 11, 14, '#6b7080');
     occupy({ x: n.x, y: 0 }, n, 30);
     doodles(ctx, drawn, w, h);
 }

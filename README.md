@@ -3,7 +3,7 @@
 Une petite appli web, pensée pour le mobile : « voici comment me trouver », dessiné comme sur une serviette en papier.
 
 1. À l'ouverture, votre position devient l'**arrivée** (ou collez un lien Google Maps long / `lat, lon`).
-2. L'appli choisit un repère connu comme départ (métro, gare, tram, bus, sinon un carrefour).
+2. L'appli choisit un repère connu comme départ (métro, gare, tram, bus, sinon un lieu connu (station-service, école, pharmacie…) ou un carrefour).
 3. Elle dessine le seul trajet à pied, simplifié (angles de 45°), avec flèches, noms de rues et rues croisées.
 4. « Autre départ » change de repère, « Partager » envoie l'image.
 
@@ -23,4 +23,4 @@ Sur un téléphone, la géolocalisation exige HTTPS : ouvrir `index.html` via l'
 node test.js
 ```
 
-Données : © les contributeurs d'OpenStreetMap, via l'API Overpass.
+Données : tuiles [OpenFreeMap](https://openfreemap.org) © OpenMapTiles, données © les contributeurs d'OpenStreetMap.

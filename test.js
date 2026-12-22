@@ -27,3 +27,15 @@ for (const l of sketch.legs) assert.ok(Math.abs(l.angle / (Math.PI / 4) - Math.r
 assert.ok(sketch.points[sketch.points.length - 1].y > 0, 'arrival is above the start');
 assert.strictEqual(Plan.prepare(elements, { lat: 10, lon: 10 }).starts.length, 0);
 console.log('OK');
+
+// Tiles: a side road ending in the middle of another one must be connected to it.
+const Provider = require('./provider.js');
+const line = (cls, pts) => ({ type: 2, tags: { class: cls }, parts: [pts] });
+const tile = Provider.toElements([{ x: 8248, y: 7910, layers: {
+    transportation: [line('minor', [[0, 100], [1000, 100]]), line('minor', [[500, 101], [500, 900]])],
+    transportation_name: [{ type: 2, tags: { name: 'Rue A' }, parts: [[[0, 100], [1000, 100]]] }]
+} }]);
+assert.strictEqual(tile.length, 3);
+assert.strictEqual(tile.filter(w => w.tags.name === 'Rue A').length, 2);
+assert.strictEqual(tile[0].nodes[1], tile[2].nodes[0]);
+console.log('tiles OK');

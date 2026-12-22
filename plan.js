@@ -105,7 +105,8 @@
         { rank: 0, icon: 'M', test: t => t.station === 'subway' || t.railway === 'subway_entrance', label: 'Métro' },
         { rank: 1, icon: 'G', test: t => t.railway === 'station' || t.railway === 'halt', label: 'Gare' },
         { rank: 2, icon: 'T', test: t => t.railway === 'tram_stop', label: 'Tram' },
-        { rank: 3, icon: 'B', test: t => t.highway === 'bus_stop', label: 'Bus' }
+        { rank: 3, icon: 'B', test: t => t.highway === 'bus_stop', label: 'Bus' },
+        { rank: 3.5, icon: '★', test: t => Boolean(t.amenity), label: '' }
     ];
 
     // Well-known places someone could start from, best first.
@@ -124,7 +125,7 @@
             const p = project(el, origin);
             const node = nearest(nodes, p);
             if (node && dist(node, p) < 60) {
-                consider(node, kind.rank, kind.icon, el.tags.name ? kind.label + ' ' + el.tags.name : kind.label);
+                consider(node, kind.rank, kind.icon, [kind.label, el.tags.name].filter(Boolean).join(' '));
             }
         }
         // Fallback: crossings of two named streets.
