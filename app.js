@@ -82,12 +82,66 @@ function arrow(ctx, tip, angle, size, color) {
     }
 }
 
+// Circles already covered by ink, so the doodles stay in the blank areas.
+let taken = [];
+function occupy(a, b, r) {
+    const steps = Math.max(1, Math.ceil(Math.hypot(b.x - a.x, b.y - a.y) / 8));
+    for (let i = 0; i <= steps; i++) {
+        taken.push({ x: a.x + (b.x - a.x) * i / steps, y: a.y + (b.y - a.y) * i / steps, r });
+    }
+}
+
+function lines(ctx, pts) {
+    for (let i = 0; i + 1 < pts.length; i++) {
+        stroke(ctx, { x: pts[i][0], y: pts[i][1] }, { x: pts[i + 1][0], y: pts[i + 1][1] }, 1, '#8a8f9c');
+    }
+}
+
+function house(ctx, x, y) {
+    lines(ctx, [[x - 11, y + 11], [x - 11, y - 2], [x, y - 13], [x + 11, y - 2], [x + 11, y + 11], [x - 11, y + 11]]);
+    lines(ctx, [[x - 11, y - 2], [x + 11, y - 2]]);
+    lines(ctx, [[x - 3, y + 11], [x - 3, y + 3], [x + 3, y + 3], [x + 3, y + 11]]);
+}
+
+function building(ctx, x, y) {
+    lines(ctx, [[x - 11, y + 17], [x - 11, y - 17], [x + 11, y - 17], [x + 11, y + 17], [x - 11, y + 17]]);
+    for (const dy of [-10, -1, 8]) {
+        for (const dx of [-5, 5]) lines(ctx, [[x + dx - 2, y + dy], [x + dx + 2, y + dy]]);
+    }
+}
+
+// Decoration only (not real buildings): a few, alongside the route, never on top of anything.
+function doodles(ctx, legs, w, h) {
+    let count = 0;
+    for (const offset of [46, 80]) {
+        for (const t of [0.3, 0.72, 0.5, 0.1, 0.9]) {
+            legs.forEach(({ a, b }, i) => {
+                const length = Math.hypot(b.x - a.x, b.y - a.y) || 1;
+                for (const side of [i % 2 ? -1 : 1, i % 2 ? 1 : -1]) {
+                    const x = a.x + (b.x - a.x) * t - (b.y - a.y) / length * offset * side;
+                    const y = a.y + (b.y - a.y) * t + (b.x - a.x) / length * offset * side;
+                    const inside = x > 22 && x < w - 22 && y > 26 && y < h - 70;
+                    const free = taken.every(c => Math.hypot(c.x - x, c.y - y) > c.r + 24);
+                    if (count >= 7 || !inside || !free) continue;
+                    (count % 3 === 1 ? building : house)(ctx, x, y);
+                    taken.push({ x, y, r: 34 }); // breathing room between doodles
+                    count++;
+                    break;
+                }
+            });
+        }
+    }
+}
+
 function label(ctx, text, x, y, size, color, turn = 0) {
     ctx.save();
     ctx.font = `${size}px Caveat, "Comic Sans MS", cursive`;
     const half = ctx.measureText(text).width / 2 + 6;
     const w = canvas.clientWidth;
-    ctx.translate(turn ? x : Math.min(Math.max(x, half), Math.max(half, w - half)), y);
+    const cx = turn ? x : Math.min(Math.max(x, half), Math.max(half, w - half));
+    const dx = Math.cos(turn) * (half - 6), dy = Math.sin(turn) * (half - 6);
+    occupy({ x: cx - dx, y: y - dy }, { x: cx + dx, y: y + dy }, size * 0.5);
+    ctx.translate(cx, y);
     ctx.rotate(turn);
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
@@ -110,6 +164,7 @@ function draw() {
     ctx.fillRect(0, 0, w, h);
     ctx.lineCap = 'round';
     seed = 7;
+    taken = [];
     if (!data || !data.starts.length) return;
 
     const start = data.starts[choice];
@@ -128,14 +183,18 @@ function draw() {
         const a = at(b);
         const end = { x: a.x + Math.cos(b.angle) * 55, y: a.y - Math.sin(b.angle) * 55 };
         stroke(ctx, a, end, 1.2, '#8a8f9c');
+        occupy(a, end, 5);
         label(ctx, b.name, end.x, end.y - 10, 17, '#6b7080');
     }
 
+    const drawn = [];
     sketch.legs.forEach(leg => {
         const a = at(leg.from), b = at(leg.to);
         const angle = Math.atan2(b.y - a.y, b.x - a.x);
         const length = Math.hypot(b.x - a.x, b.y - a.y);
         stroke(ctx, a, b, 3, INK);
+        occupy(a, b, 8);
+        drawn.push({ a, b });
         const mid = { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 };
         if (length > 35) arrow(ctx, { x: mid.x + Math.cos(angle) * 7, y: mid.y + Math.sin(angle) * 7 }, angle, 14, INK);
         if (leg.name && length > 50) {
@@ -167,6 +226,8 @@ function draw() {
     stroke(ctx, tail, tip, 2.5, RED);
     arrow(ctx, tip, Math.atan2(tip.y - tail.y, tip.x - tail.x), 12, RED);
     label(ctx, "C'est ici !", tail.x, tail.y - 14, 28, RED);
+    taken.push({ x: s.x, y: s.y, r: 18 }, { x: e.x, y: e.y, r: 18 });
+    occupy(tail, tip, 8);
 
     // North arrow and walking time.
     const n = { x: 36, y: 48 }, na = sketch.north;
@@ -177,6 +238,8 @@ function draw() {
     const minutes = Math.max(1, Math.round(sketch.metres / 75));
     label(ctx, `≈ ${sketch.metres} m · ${minutes} min à pied`, w / 2, h - 34, 22, INK);
     label(ctx, '© les contributeurs d’OpenStreetMap', w / 2, h - 11, 14, '#6b7080');
+    occupy({ x: n.x, y: 0 }, n, 30);
+    doodles(ctx, drawn, w, h);
 }
 
 $('place').addEventListener('submit', event => {

@@ -7,7 +7,7 @@ Une petite appli web, pensée pour le mobile : « voici comment me trouver », d
 3. Elle dessine le seul trajet à pied, simplifié (angles de 45°), avec flèches, noms de rues et rues croisées.
 4. « Autre départ » change de repère, « Partager » envoie l'image.
 
-Le plan n'est pas à l'échelle exacte. Les liens courts `maps.app.goo.gl` ne sont pas lus.
+Les maisons et immeubles griffonnés sont décoratifs. Le plan n’est pas à l’échelle exacte. Les liens courts `maps.app.goo.gl` ne sont pas lus.
 
 ## Lancer
 
