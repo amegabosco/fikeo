@@ -1,115 +1,19 @@
-* {
-    margin: 0;
-    padding: 0;
-    box-sizing: border-box;
-}
-
+* { box-sizing: border-box; margin: 0; padding: 0; }
 body {
-    font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, Cantarell, sans-serif;
-    background: #f5f5dc;
-    overflow: hidden;
-    touch-action: none;
-}
-
-#app {
-    width: 100vw;
-    height: 100vh;
-    position: relative;
+    height: 100dvh;
     display: flex;
     flex-direction: column;
-    align-items: center;
-    justify-content: center;
-}
-
-.loading {
-    text-align: center;
-    color: #333;
-}
-
-.spinner {
-    width: 50px;
-    height: 50px;
-    margin: 0 auto 20px;
-    border: 4px solid #ddd;
-    border-top: 4px solid #333;
-    border-radius: 50%;
-    animation: spin 1s linear infinite;
-}
-
-@keyframes spin {
-    0% { transform: rotate(0deg); }
-    100% { transform: rotate(360deg); }
-}
-
-.error {
-    text-align: center;
-    padding: 20px;
-    color: #721c24;
-    background: #f8d7da;
-    border: 2px solid #f5c6cb;
-    border-radius: 8px;
-    max-width: 80%;
-}
-
-.error button {
-    margin-top: 15px;
-    padding: 10px 20px;
-    background: #721c24;
-    color: white;
-    border: none;
-    border-radius: 5px;
-    font-size: 16px;
-    cursor: pointer;
-}
-
-.hidden {
-    display: none !important;
-}
-
-#mapCanvas {
-    width: 100vw;
-    height: 100vh;
-    cursor: grab;
-    background: #f5f5dc;
-}
-
-#mapCanvas:active {
-    cursor: grabbing;
-}
-
-.controls {
-    position: fixed;
-    bottom: 20px;
-    left: 50%;
-    transform: translateX(-50%);
-    display: flex;
     gap: 10px;
-    z-index: 10;
+    padding: 10px;
+    background: #d9d2c1;
+    font-family: system-ui, sans-serif;
 }
-
-.control-btn {
-    padding: 12px 20px;
-    background: rgba(255, 255, 255, 0.95);
-    border: 2px solid #333;
-    border-radius: 8px;
-    font-size: 14px;
-    font-weight: 600;
-    cursor: pointer;
-    box-shadow: 0 2px 8px rgba(0,0,0,0.2);
-    transition: transform 0.1s;
-}
-
-.control-btn:active {
-    transform: scale(0.95);
-}
-
-@media (min-width: 768px) {
-    .controls {
-        bottom: 30px;
-    }
-
-    .control-btn {
-        padding: 15px 25px;
-        font-size: 16px;
-    }
-}
+form, nav { display: flex; gap: 8px; width: 100%; max-width: 600px; margin: 0 auto; }
+input, button { font-size: 16px; padding: 11px; border: 2px solid #1f2a44; border-radius: 8px; background: #fff; color: #1f2a44; }
+input { flex: 1; min-width: 0; }
+nav button { flex: 1; }
+button:disabled { opacity: 0.4; }
+main { flex: 1; min-height: 0; width: 100%; max-width: 600px; margin: 0 auto; position: relative; }
+canvas { display: block; width: 100%; height: 100%; box-shadow: 0 6px 20px rgba(0, 0, 0, 0.25); transform: rotate(-0.4deg); }
+#status { position: absolute; top: 40%; left: 20px; right: 20px; text-align: center; color: #1f2a44; }
+#status[hidden] { display: none; }

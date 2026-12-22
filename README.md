@@ -1,59 +1,26 @@
-# Napkin Map
+# Plan sur serviette
 
-A mobile-first web app that generates a hand-drawn, napkin-style map of your surroundings.
+Une petite appli web, pensée pour le mobile : « voici comment me trouver », dessiné comme sur une serviette en papier.
 
-## Features
+1. À l'ouverture, votre position devient l'**arrivée** (ou collez un lien Google Maps long / `lat, lon`).
+2. L'appli choisit un repère connu comme départ (métro, gare, tram, bus, sinon un carrefour).
+3. Elle dessine le seul trajet à pied, simplifié (angles de 45°), avec flèches, noms de rues et rues croisées.
+4. « Autre départ » change de repère, « Partager » envoie l'image.
 
-- 📍 Automatic geolocation on page load
-- 🗺️ Hand-drawn, sketch-style street map
-- 📱 Mobile-first responsive design
-- 🎨 Napkin aesthetic (beige background, wobbly lines)
-- ↗️ Directional arrows for one-way streets
-- 🖱️ Pan/drag to explore the area
-- 🔄 Refresh and recenter controls
+Le plan n'est pas à l'échelle exacte. Les liens courts `maps.app.goo.gl` ne sont pas lus.
 
-## How It Works
+## Lancer
 
-1. Open `index.html` in your browser
-2. Grant location permission
-3. The app fetches nearby streets from OpenStreetMap
-4. Generates a simplified, hand-drawn style map
-5. Shows "You are here" marker
-
-## Technology
-
-- Vanilla JavaScript (no dependencies)
-- HTML5 Canvas for rendering
-- OpenStreetMap Overpass API for street data
-- Mobile-first CSS
-
-## Usage
-
-Simply open `index.html` in a web browser. The app works best on mobile devices but also works on desktop.
-
-### Controls
-
-- **Recenter**: Returns the map to your current location
-- **Refresh**: Fetches the latest street data
-- **Pan/Drag**: Touch or click and drag to move around the map
-
-## Development
-
-To test locally:
 ```bash
-# Simple HTTP server (Python 3)
-python3 -m http.server 8000
-
-# Or use any other local server
-# Then visit http://localhost:8000
+python3 -m http.server 8000   # puis http://localhost:8000
 ```
 
+Sur un téléphone, la géolocalisation exige HTTPS : ouvrir `index.html` via l'adresse IP d'un ordinateur ne suffit pas.
 
-## Browser Support
+## Tests
 
-Requires:
-- Geolocation API support
-- HTML5 Canvas support
-- Modern JavaScript (ES6+)
+```bash
+node test.js
+```
 
-Works on all modern browsers (Chrome, Firefox, Safari, Edge).
+Données : © les contributeurs d'OpenStreetMap, via l'API Overpass.

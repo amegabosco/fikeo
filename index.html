@@ -1,33 +1,27 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="fr">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-    <meta name="apple-mobile-web-app-capable" content="yes">
-    <meta name="mobile-web-app-capable" content="yes">
-    <title>Napkin Map</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Plan sur serviette</title>
+    <link href="https://fonts.googleapis.com/css2?family=Caveat:wght@500&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="style.css">
 </head>
 <body>
-    <div id="app">
-        <div id="loading" class="loading">
-            <div class="spinner"></div>
-            <p>Finding your location...</p>
-        </div>
-
-        <div id="error" class="error hidden">
-            <p id="error-message"></p>
-            <button onclick="location.reload()">Try Again</button>
-        </div>
-
-        <canvas id="mapCanvas"></canvas>
-
-        <div id="controls" class="controls hidden">
-            <button id="recenterBtn" class="control-btn">📍 Recenter</button>
-            <button id="refreshBtn" class="control-btn">🔄 Refresh</button>
-        </div>
-    </div>
-
+    <form id="place">
+        <input id="query" placeholder="Autre lieu : lien Google Maps ou lat, lon" autocomplete="off">
+        <button>OK</button>
+    </form>
+    <main>
+        <canvas id="napkin"></canvas>
+        <p id="status" role="status" hidden></p>
+    </main>
+    <nav>
+        <button id="locate">Ma position</button>
+        <button id="other" disabled>Autre départ</button>
+        <button id="share" disabled>Partager</button>
+    </nav>
+    <script src="plan.js"></script>
     <script src="app.js"></script>
 </body>
 </html>

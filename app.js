@@ -1,262 +1,210 @@
-class NapkinMap {
-    constructor() {
-        this.canvas = document.getElementById('mapCanvas');
-        this.ctx = this.canvas.getContext('2d');
-        this.userLocation = null;
-        this.streets = [];
-        this.scale = 100000; // pixels per degree
-        this.offsetX = 0;
-        this.offsetY = 0;
-        this.isDragging = false;
-        this.lastX = 0;
-        this.lastY = 0;
+// Screen: locate the destination, fetch the streets, draw the napkin.
+const $ = id => document.getElementById(id);
+const canvas = $('napkin');
+const INK = '#1f2a44', RED = '#c0392b', PAPER = '#fbf7ea';
+let destination = null, data = null, choice = 0, request = 0;
 
-        this.setupCanvas();
-        this.setupEventListeners();
-        this.init();
-    }
+function status(text) {
+    $('status').textContent = text;
+    $('status').hidden = !text;
+}
 
-    setupCanvas() {
-        const dpr = window.devicePixelRatio || 1;
-        this.canvas.width = window.innerWidth * dpr;
-        this.canvas.height = window.innerHeight * dpr;
-        this.canvas.style.width = window.innerWidth + 'px';
-        this.canvas.style.height = window.innerHeight + 'px';
-        this.ctx.scale(dpr, dpr);
-    }
+function setButtons() {
+    const ready = Boolean(data && data.starts.length);
+    $('other').disabled = !ready || data.starts.length < 2;
+    $('share').disabled = !ready;
+}
 
-    setupEventListeners() {
-        window.addEventListener('resize', () => this.setupCanvas());
-
-        // Touch and mouse events for panning
-        this.canvas.addEventListener('mousedown', (e) => this.startDrag(e.clientX, e.clientY));
-        this.canvas.addEventListener('mousemove', (e) => this.drag(e.clientX, e.clientY));
-        this.canvas.addEventListener('mouseup', () => this.endDrag());
-        this.canvas.addEventListener('mouseleave', () => this.endDrag());
-
-        this.canvas.addEventListener('touchstart', (e) => {
-            e.preventDefault();
-            const touch = e.touches[0];
-            this.startDrag(touch.clientX, touch.clientY);
+async function show(place) {
+    const mine = ++request;
+    destination = place;
+    data = null;
+    choice = 0;
+    setButtons();
+    draw();
+    status('Je regarde les rues autour…');
+    const around = `(around:1200,${place.lat},${place.lon})`;
+    const query = `[out:json][timeout:25];
+        way["highway"]["highway"!~"motorway|motorway_link|trunk|trunk_link|construction|proposed"]["foot"!="no"]["access"!~"private|no"]${around};
+        out body geom;
+        (node["railway"~"^(station|halt|tram_stop|subway_entrance)$"]${around};
+         node["highway"="bus_stop"]${around};);
+        out body;`;
+    try {
+        const response = await fetch('https://overpass-api.de/api/interpreter', {
+            method: 'POST',
+            body: new URLSearchParams({ data: query })
         });
-        this.canvas.addEventListener('touchmove', (e) => {
-            e.preventDefault();
-            const touch = e.touches[0];
-            this.drag(touch.clientX, touch.clientY);
-        });
-        this.canvas.addEventListener('touchend', () => this.endDrag());
-
-        // Control buttons
-        document.getElementById('recenterBtn').addEventListener('click', () => {
-            this.offsetX = 0;
-            this.offsetY = 0;
-            this.draw();
-        });
-
-        document.getElementById('refreshBtn').addEventListener('click', () => {
-            if (this.userLocation) {
-                this.fetchStreets(this.userLocation.lat, this.userLocation.lon);
-            }
-        });
+        if (!response.ok) throw new Error('HTTP ' + response.status);
+        const json = await response.json();
+        if (mine !== request) return; // a newer place was asked for
+        data = Plan.prepare(json.elements, place);
+        status(data.starts.length ? '' : 'Pas assez de rues connues ici pour dessiner un trajet.');
+    } catch (error) {
+        if (mine !== request) return;
+        console.error(error);
+        status('La carte ne répond pas. Touchez « Ma position » pour réessayer.');
     }
+    setButtons();
+    draw();
+}
 
-    startDrag(x, y) {
-        this.isDragging = true;
-        this.lastX = x;
-        this.lastY = y;
-    }
+function locate() {
+    if (!navigator.geolocation) return status('Pas de géolocalisation : collez un lieu ci-dessus.');
+    const mine = ++request;
+    status('Je cherche votre position…');
+    navigator.geolocation.getCurrentPosition(
+        p => { if (mine === request) show({ lat: p.coords.latitude, lon: p.coords.longitude }); },
+        () => { if (mine === request) status('Position indisponible : collez un lieu ci-dessus.'); },
+        { enableHighAccuracy: true, timeout: 15000 }
+    );
+}
 
-    drag(x, y) {
-        if (!this.isDragging) return;
-        const dx = x - this.lastX;
-        const dy = y - this.lastY;
-        this.offsetX += dx;
-        this.offsetY += dy;
-        this.lastX = x;
-        this.lastY = y;
-        this.draw();
-    }
+// Seeded noise, so the lines stay still between redraws.
+let seed = 1;
+const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647 - 0.5;
 
-    endDrag() {
-        this.isDragging = false;
-    }
-
-    async init() {
-        try {
-            const position = await this.getLocation();
-            this.userLocation = {
-                lat: position.coords.latitude,
-                lon: position.coords.longitude
-            };
-
-            await this.fetchStreets(this.userLocation.lat, this.userLocation.lon);
-
-            document.getElementById('loading').classList.add('hidden');
-            document.getElementById('controls').classList.remove('hidden');
-
-            this.draw();
-        } catch (error) {
-            this.showError(error.message);
-        }
-    }
-
-    getLocation() {
-        return new Promise((resolve, reject) => {
-            if (!navigator.geolocation) {
-                reject(new Error('Geolocation is not supported by your browser'));
-                return;
-            }
-
-            navigator.geolocation.getCurrentPosition(resolve, (error) => {
-                let message = 'Unable to get your location';
-                if (error.code === error.PERMISSION_DENIED) {
-                    message = 'Location permission denied. Please enable location access.';
-                }
-                reject(new Error(message));
-            });
-        });
-    }
-
-    async fetchStreets(lat, lon) {
-        const radius = 0.005; // roughly 500m
-        const bbox = `${lat - radius},${lon - radius},${lat + radius},${lon + radius}`;
-
-        const query = `
-            [out:json][timeout:25];
-            (
-                way["highway"]["highway"!~"footway|path|steps|pedestrian|cycleway|track|service"]
-                    (${lat - radius},${lon - radius},${lat + radius},${lon + radius});
-            );
-            out geom;
-        `;
-
-        const url = `https://overpass-api.de/api/interpreter?data=${encodeURIComponent(query)}`;
-
-        try {
-            const response = await fetch(url);
-            const data = await response.json();
-            this.streets = data.elements;
-        } catch (error) {
-            console.error('Error fetching streets:', error);
-            this.streets = [];
-        }
-    }
-
-    showError(message) {
-        document.getElementById('loading').classList.add('hidden');
-        document.getElementById('error').classList.remove('hidden');
-        document.getElementById('error-message').textContent = message;
-    }
-
-    // Convert lat/lon to canvas coordinates
-    toCanvas(lat, lon) {
-        const x = (lon - this.userLocation.lon) * this.scale + this.canvas.width / 2 + this.offsetX;
-        const y = (this.userLocation.lat - lat) * this.scale + this.canvas.height / 2 + this.offsetY;
-        return { x, y };
-    }
-
-    // Add hand-drawn wobble to line
-    drawWobblyLine(x1, y1, x2, y2) {
-        const segments = 5;
-        const wobble = 2;
-
-        this.ctx.beginPath();
-        this.ctx.moveTo(x1, y1);
-
-        for (let i = 1; i <= segments; i++) {
-            const t = i / segments;
-            const x = x1 + (x2 - x1) * t + (Math.random() - 0.5) * wobble;
-            const y = y1 + (y2 - y1) * t + (Math.random() - 0.5) * wobble;
-            this.ctx.lineTo(x, y);
-        }
-
-        this.ctx.stroke();
-    }
-
-    // Draw arrow for street direction
-    drawArrow(x1, y1, x2, y2) {
-        const angle = Math.atan2(y2 - y1, x2 - x1);
-        const arrowLength = 10;
-        const arrowWidth = 5;
-
-        const midX = (x1 + x2) / 2;
-        const midY = (y1 + y2) / 2;
-
-        this.ctx.beginPath();
-        this.ctx.moveTo(
-            midX - arrowLength * Math.cos(angle - Math.PI / 6),
-            midY - arrowLength * Math.sin(angle - Math.PI / 6)
-        );
-        this.ctx.lineTo(midX, midY);
-        this.ctx.lineTo(
-            midX - arrowLength * Math.cos(angle + Math.PI / 6),
-            midY - arrowLength * Math.sin(angle + Math.PI / 6)
-        );
-        this.ctx.stroke();
-    }
-
-    draw() {
-        const ctx = this.ctx;
-        const width = this.canvas.width;
-        const height = this.canvas.height;
-
-        // Clear canvas with napkin color
-        ctx.fillStyle = '#f5f5dc';
-        ctx.fillRect(0, 0, width, height);
-
-        // Draw streets with hand-drawn style
-        ctx.strokeStyle = '#333';
-        ctx.lineWidth = 2;
-        ctx.lineCap = 'round';
-        ctx.lineJoin = 'round';
-
-        this.streets.forEach(street => {
-            if (!street.geometry) return;
-
-            const isOneWay = street.tags && street.tags.oneway === 'yes';
-
-            for (let i = 0; i < street.geometry.length - 1; i++) {
-                const p1 = this.toCanvas(street.geometry[i].lat, street.geometry[i].lon);
-                const p2 = this.toCanvas(street.geometry[i + 1].lat, street.geometry[i + 1].lon);
-
-                this.drawWobblyLine(p1.x, p1.y, p2.x, p2.y);
-
-                if (isOneWay && i % 2 === 0) {
-                    this.drawArrow(p1.x, p1.y, p2.x, p2.y);
-                }
-            }
-        });
-
-        // Draw "You are here" marker
-        if (this.userLocation) {
-            const pos = this.toCanvas(this.userLocation.lat, this.userLocation.lon);
-
-            // Red circle
-            ctx.fillStyle = '#e74c3c';
-            ctx.beginPath();
-            ctx.arc(pos.x, pos.y, 12, 0, Math.PI * 2);
-            ctx.fill();
-
-            ctx.strokeStyle = '#c0392b';
-            ctx.lineWidth = 3;
-            ctx.stroke();
-
-            // White center
-            ctx.fillStyle = '#fff';
-            ctx.beginPath();
-            ctx.arc(pos.x, pos.y, 5, 0, Math.PI * 2);
-            ctx.fill();
-
-            // Label
-            ctx.fillStyle = '#333';
-            ctx.font = 'bold 14px sans-serif';
-            ctx.textAlign = 'center';
-            ctx.fillText('You are here', pos.x, pos.y - 20);
-        }
+function stroke(ctx, a, b, width, color) {
+    ctx.strokeStyle = color;
+    ctx.lineWidth = width;
+    for (let pass = 0; pass < 2; pass++) {
+        ctx.beginPath();
+        ctx.moveTo(a.x + rnd() * 3, a.y + rnd() * 3);
+        ctx.quadraticCurveTo((a.x + b.x) / 2 + rnd() * 7, (a.y + b.y) / 2 + rnd() * 7, b.x + rnd() * 3, b.y + rnd() * 3);
+        ctx.stroke();
     }
 }
 
-// Start the app when DOM is ready
-document.addEventListener('DOMContentLoaded', () => {
-    new NapkinMap();
+function arrow(ctx, tip, angle, size, color) {
+    for (const side of [-1, 1]) {
+        const a = angle + side * 0.5;
+        stroke(ctx, { x: tip.x - Math.cos(a) * size, y: tip.y - Math.sin(a) * size }, tip, 2.5, color);
+    }
+}
+
+function label(ctx, text, x, y, size, color, turn = 0) {
+    ctx.save();
+    ctx.font = `${size}px Caveat, "Comic Sans MS", cursive`;
+    const half = ctx.measureText(text).width / 2 + 6;
+    const w = canvas.clientWidth;
+    ctx.translate(turn ? x : Math.min(Math.max(x, half), Math.max(half, w - half)), y);
+    ctx.rotate(turn);
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.lineWidth = 5;
+    ctx.strokeStyle = PAPER;
+    ctx.strokeText(text, 0, 0);
+    ctx.fillStyle = color;
+    ctx.fillText(text, 0, 0);
+    ctx.restore();
+}
+
+function draw() {
+    const dpr = window.devicePixelRatio || 1;
+    const w = canvas.clientWidth, h = canvas.clientHeight;
+    canvas.width = w * dpr;
+    canvas.height = h * dpr;
+    const ctx = canvas.getContext('2d');
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    ctx.fillStyle = PAPER;
+    ctx.fillRect(0, 0, w, h);
+    ctx.lineCap = 'round';
+    seed = 7;
+    if (!data || !data.starts.length) return;
+
+    const start = data.starts[choice];
+    const sketch = Plan.buildSketch(data.nodes, data.walk, start);
+
+    // Fit the schematic in the napkin, north of the sketch being up (y flipped).
+    const xs = sketch.points.map(p => p.x), ys = sketch.points.map(p => p.y);
+    const minX = Math.min(...xs), maxX = Math.max(...xs), minY = Math.min(...ys), maxY = Math.max(...ys);
+    const scale = Math.min((w - 130) / Math.max(maxX - minX, 1), (h - 190) / Math.max(maxY - minY, 1), 2.5);
+    const at = p => ({
+        x: w / 2 + (p.x - (minX + maxX) / 2) * scale,
+        y: h / 2 - (p.y - (minY + maxY) / 2) * scale + 5
+    });
+
+    for (const b of sketch.branches) {
+        const a = at(b);
+        const end = { x: a.x + Math.cos(b.angle) * 55, y: a.y - Math.sin(b.angle) * 55 };
+        stroke(ctx, a, end, 1.2, '#8a8f9c');
+        label(ctx, b.name, end.x, end.y - 10, 17, '#6b7080');
+    }
+
+    sketch.legs.forEach(leg => {
+        const a = at(leg.from), b = at(leg.to);
+        const angle = Math.atan2(b.y - a.y, b.x - a.x);
+        const length = Math.hypot(b.x - a.x, b.y - a.y);
+        stroke(ctx, a, b, 3, INK);
+        const mid = { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 };
+        if (length > 35) arrow(ctx, { x: mid.x + Math.cos(angle) * 7, y: mid.y + Math.sin(angle) * 7 }, angle, 14, INK);
+        if (leg.name && length > 50) {
+            let turn = angle;
+            if (turn > Math.PI / 2 + 0.01) turn -= Math.PI;
+            if (turn < -Math.PI / 2 + 0.01) turn += Math.PI;
+            label(ctx, leg.name, mid.x - Math.sin(turn) * 18, mid.y + Math.cos(turn) * 18, 21, INK, turn);
+        }
+    });
+
+    // Start: the landmark.
+    const s = at(sketch.points[0]);
+    ctx.fillStyle = PAPER;
+    ctx.beginPath();
+    ctx.arc(s.x, s.y, 15, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.strokeStyle = INK;
+    ctx.lineWidth = 2.5;
+    ctx.stroke();
+    label(ctx, start.icon, s.x, s.y + 1, 22, INK);
+    label(ctx, start.label, s.x, s.y + 32, 22, INK);
+
+    // Arrival: a red cross and an arrow pointing at it.
+    const e = at(sketch.points[sketch.points.length - 1]);
+    stroke(ctx, { x: e.x - 11, y: e.y - 11 }, { x: e.x + 11, y: e.y + 11 }, 4, RED);
+    stroke(ctx, { x: e.x + 11, y: e.y - 11 }, { x: e.x - 11, y: e.y + 11 }, 4, RED);
+    const side = e.x > w / 2 ? -1 : 1;
+    const tail = { x: e.x + side * 60, y: e.y - 32 }, tip = { x: e.x + side * 18, y: e.y - 10 };
+    stroke(ctx, tail, tip, 2.5, RED);
+    arrow(ctx, tip, Math.atan2(tip.y - tail.y, tip.x - tail.x), 12, RED);
+    label(ctx, "C'est ici !", tail.x, tail.y - 14, 28, RED);
+
+    // North arrow and walking time.
+    const n = { x: 36, y: 48 }, na = sketch.north;
+    const top = { x: n.x + Math.cos(na) * 18, y: n.y - Math.sin(na) * 18 };
+    stroke(ctx, { x: n.x - Math.cos(na) * 14, y: n.y + Math.sin(na) * 14 }, top, 2, INK);
+    arrow(ctx, top, -na, 9, INK);
+    label(ctx, 'N', n.x + Math.cos(na) * 30, n.y - Math.sin(na) * 30, 20, INK);
+    const minutes = Math.max(1, Math.round(sketch.metres / 75));
+    label(ctx, `≈ ${sketch.metres} m · ${minutes} min à pied`, w / 2, h - 34, 22, INK);
+    label(ctx, '© les contributeurs d’OpenStreetMap', w / 2, h - 11, 14, '#6b7080');
+}
+
+$('place').addEventListener('submit', event => {
+    event.preventDefault();
+    const place = Plan.parsePlace($('query').value);
+    if (place) show(place);
+    else status('Lien non reconnu. Collez « latitude, longitude » ou le lien long de Google Maps (pas maps.app.goo.gl).');
 });
+$('locate').addEventListener('click', locate);
+$('other').addEventListener('click', () => {
+    choice = (choice + 1) % data.starts.length;
+    draw();
+});
+$('share').addEventListener('click', () => {
+    canvas.toBlob(async blob => {
+        const file = new File([blob], 'plan.png', { type: 'image/png' });
+        if (navigator.canShare && navigator.canShare({ files: [file] })) {
+            try { await navigator.share({ files: [file] }); } catch (e) { /* cancelled */ }
+            return;
+        }
+        const link = document.createElement('a');
+        link.href = URL.createObjectURL(blob);
+        link.download = 'plan.png';
+        link.click();
+        setTimeout(() => URL.revokeObjectURL(link.href), 1000);
+    });
+});
+window.addEventListener('resize', draw);
+document.fonts.load('20px Caveat').then(draw, () => {});
+draw();
+locate();
